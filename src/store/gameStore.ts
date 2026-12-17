@@ -19,6 +19,7 @@ import {
   useMedkit
 } from '../game/battle';
 import { findPath } from '../game/pathfinding';
+import { getWeapon } from '../game/registry';
 import {
   advanceTime,
   applyBattleResult,
@@ -81,6 +82,7 @@ interface GameStore {
   closeInterception: () => void;
   doResearch: (id: string) => void;
   hire: () => void;
+  setSoldierWeapon: (soldierId: string, weaponId: string) => void;
 
   selectUnit: (id: string) => void;
   moveSelectedTo: (x: number, y: number) => void;
@@ -207,6 +209,17 @@ export const useGame = create<GameStore>()((set, getState) => ({
     } else {
       getState().pushToast('Недостаточно средств или условий для исследования.', 'warn');
     }
+  },
+
+  setSoldierWeapon: (soldierId, weaponId) => {
+    const geo = structuredClone(getState().geo);
+    if (!geo.unlockedWeapons.includes(weaponId)) return;
+    const soldier = geo.soldiers.find((s) => s.id === soldierId);
+    if (!soldier) return;
+    soldier.weaponId = weaponId;
+    set({ geo });
+    getState().autosave();
+    getState().pushToast(`${soldier.name}: назначено «${getWeapon(weaponId).name}».`, 'good');
   },
 
   hire: () => {

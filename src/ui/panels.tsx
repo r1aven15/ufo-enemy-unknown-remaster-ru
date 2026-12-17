@@ -202,6 +202,7 @@ export function ResearchPanel() {
 export function SoldiersPanel() {
   const geo = useGame((s) => s.geo);
   const hire = useGame((s) => s.hire);
+  const setWeapon = useGame((s) => s.setSoldierWeapon);
   return (
     <PanelShell
       title="Личный состав"
@@ -229,6 +230,7 @@ export function SoldiersPanel() {
               <th>Выносл.</th>
               <th>Миссии</th>
               <th>Убийства</th>
+              <th>Оружие</th>
               <th>Статус</th>
             </tr>
           </thead>
@@ -244,6 +246,20 @@ export function SoldiersPanel() {
                 <td>{s.strength}</td>
                 <td>{s.missions}</td>
                 <td className="text-ufo-accent">{s.kills}</td>
+                <td>
+                  <select
+                    className="hud-input !px-1 !py-0.5 !text-[9.5px]"
+                    value={s.weaponId}
+                    data-testid={`weapon-select-${s.id}`}
+                    onChange={(e) => setWeapon(s.id, e.target.value)}
+                  >
+                    {geo.unlockedWeapons.map((id) => (
+                      <option key={id} value={id}>
+                        {getWeapon(id).name}
+                      </option>
+                    ))}
+                  </select>
+                </td>
                 <td className={s.status === 'wounded' ? 'text-ufo-warn' : 'text-ufo-accent'}>
                   {s.status === 'ok' ? 'готов' : s.status === 'wounded' ? 'ранен' : 'погиб'}
                 </td>
@@ -254,6 +270,7 @@ export function SoldiersPanel() {
       </div>
       <div className="mt-2 text-[9.5px] text-ufo-dim">
         Бойцы получают звания за убийства: каждые 2 победы — новое звание, +2 HP, +2 меткости, +2 реакции.
+        Новое оружие появляется в списке после соответствующих исследований.
       </div>
     </PanelShell>
   );

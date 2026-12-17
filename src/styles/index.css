@@ -222,3 +222,23 @@ body {
 .fade-up {
   animation: fade-up 200ms ease-out both;
 }
+
+/* Ретро-поле ввода / выпадающий список */
+.hud-input {
+  background: rgba(6, 16, 12, 0.92);
+  border: 1px solid var(--color-ufo-line);
+  color: var(--color-ufo-text);
+  font-family: inherit;
+  outline: none;
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+}
+
+.hud-input:focus {
+  border-color: var(--color-ufo-accent);
+  box-shadow: 0 0 0 1px rgba(125, 255, 192, 0.25);
+}
+
+.hud-input option {
+  background: #071410;
+  color: #cfe8d8;
+}
