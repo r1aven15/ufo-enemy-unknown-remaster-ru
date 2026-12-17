@@ -225,15 +225,15 @@ function groundTile(scene: Phaser.Scene, key: string, kind: GroundKind, variant:
 
     // объём: затемнение сверху, подсветка снизу
     const depth = ctx.createLinearGradient(0, 0, 0, TILE_H);
-    depth.addColorStop(0, 'rgba(0,0,0,0.20)');
+    depth.addColorStop(0, 'rgba(0,0,0,0.11)');
     depth.addColorStop(0.55, 'rgba(0,0,0,0)');
-    depth.addColorStop(1, 'rgba(255,255,255,0.05)');
+    depth.addColorStop(1, 'rgba(255,255,255,0.035)');
     ctx.fillStyle = depth;
     ctx.fillRect(0, 0, TILE_W, TILE_H);
     ctx.restore();
 
     tilePath(ctx);
-    ctx.strokeStyle = alpha('#000000', 0.14);
+    ctx.strokeStyle = alpha('#000000', 0.07);
     ctx.lineWidth = 1;
     ctx.stroke();
   });
