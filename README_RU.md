@@ -21,6 +21,19 @@
 
 ---
 
+## 0. Тестирование прямо сейчас
+
+| Что | Ссылка |
+| --- | --- |
+| Игра (dev-сборка, горячая перезагрузка) | https://work-1-rvbzekoecovzeluk.prod-runtime.all-hands.dev/ |
+| Игра (production PWA + service worker) | https://work-2-rvbzekoecovzeluk.prod-runtime.all-hands.dev/ |
+| Скачать APK прямо на телефон | https://work-2-rvbzekoecovzeluk.prod-runtime.all-hands.dev/download/app-debug.apk |
+
+Ссылки живут, пока запущены `npm run dev` (порт 12000) и `npm run preview` (порт 12001).
+APK в `dist/download/` обновляется командой `npm run apk:publish` (входит в `npm run android:apk`).
+
+---
+
 ## 1. Что уже работает (вертикальный срез)
 
 Полный игровой цикл: **Главное меню → Геоскейп (глобус) → Вылет на задание → Изометрический бой

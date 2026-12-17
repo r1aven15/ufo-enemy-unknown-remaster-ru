@@ -28,3 +28,11 @@
 - Изометрия: `QuadGrid` (halfW=32, halfH=16); мир-координаты считаются `tileWorld(x, y)`.
 - Геоскейп-глобус: маска суши сэмплируется по `lon + 180` (0..360) — не забывать смещение.
 - Android: `sensorLandscape`, immersive-режим в `MainActivity.java`, `local.properties` не коммитится.
+
+## Правило отчётов
+После каждого изменения выдавать пользователю рабочие ссылки для проверки:
+- dev (горячая перезагрузка): https://work-1-rvbzekoecovzeluk.prod-runtime.all-hands.dev/ (порт 12000, `npm run dev`);
+- production PWA: https://work-2-rvbzekoecovzeluk.prod-runtime.all-hands.dev/ (порт 12001, `npm run preview`);
+- APK на телефон: https://work-2-rvbzekoecovzeluk.prod-runtime.all-hands.dev/download/app-debug.apk
+  (файл `dist/download/app-debug.apk`, обновляется `npm run apk:publish`).
+Держать оба сервера запущенными в фоне и проверять их доступность `curl -o /dev/null -w "%{http_code}"`.
