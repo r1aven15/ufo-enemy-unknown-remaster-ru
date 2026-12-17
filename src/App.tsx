@@ -12,6 +12,7 @@ import {
   HelpPanel,
   InterceptionModal,
   InventoryPanel,
+  LoadoutPanel,
   LogPanel,
   ModsPanel,
   ResearchPanel,
@@ -42,6 +43,8 @@ export default function App() {
           {screen === 'geoscape' && <GeoHud />}
           {screen === 'battle' && (
             <>
+              {/* Атмосферный слой: виньетка и мягкие сканлайны поверх карты */}
+              <div className="battle-atmosphere" aria-hidden />
               <BattleHud />
               <BattleResult />
             </>
@@ -55,6 +58,7 @@ export default function App() {
       {panel === 'ufopedia' && <UfopediaPanel />}
       {panel === 'avenger' && <AvengerPanel />}
       {panel === 'inventory' && <InventoryPanel />}
+      {panel === 'loadout' && <LoadoutPanel />}
       {panel === 'log' && <LogPanel />}
       {panel === 'mods' && <ModsPanel />}
       {panel === 'help' && <HelpPanel />}

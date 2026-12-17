@@ -142,6 +142,20 @@ export function WeaponSilhouette({ sprite, size = 64 }: { sprite: string; size?:
         <rect x="12" y="16" width="28" height="22" rx="2" />
         <path d="M26 20 L26 34 M19 27 L33 27" stroke="#7dffc0" />
       </g>
+    ),
+    armor: (
+      <g {...common}>
+        <path d="M20 8 L40 8 L46 14 L44 22 L40 22 L40 36 L20 36 L20 22 L16 22 L14 14 Z" />
+        <path d="M26 14 L34 14 L34 22 L26 22 Z" strokeOpacity="0.55" />
+        <path d="M20 26 L40 26" strokeOpacity="0.45" />
+      </g>
+    ),
+    ammo: (
+      <g {...common}>
+        <rect x="16" y="14" width="20" height="20" rx="2" />
+        <path d="M21 18 L21 30 M26 18 L26 30 M31 18 L31 30" strokeOpacity="0.6" />
+        <path d="M16 22 L36 22" strokeOpacity="0.4" />
+      </g>
     )
   };
   return (

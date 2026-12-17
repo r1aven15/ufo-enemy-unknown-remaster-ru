@@ -22,9 +22,10 @@ export class BattleScene extends Phaser.Scene {
   private unitLayer!: Phaser.GameObjects.Container;
   private fxLayer!: Phaser.GameObjects.Container;
   private overlay!: Phaser.GameObjects.Graphics;
-  private fog!: Phaser.GameObjects.Graphics;
+  private fogTiles: Phaser.GameObjects.Image[] = [];
   private objectSprites = new Map<string, Phaser.GameObjects.Image>();
-  private unitSprites = new Map<string, Phaser.GameObjects.Image>();
+  private unitSprites = new Map<string, Phaser.GameObjects.Sprite>();
+  private unitShadows = new Map<string, Phaser.GameObjects.Image>();
   private fireSprites = new Map<string, Phaser.GameObjects.Image>();
   private pendingMove: { x: number; y: number } | null = null;
   private activePointers = new Map<number, { x: number; y: number }>();
@@ -51,17 +52,19 @@ export class BattleScene extends Phaser.Scene {
     // Перезапуск сцены: чистим спрайты прошлой миссии.
     this.objectSprites.clear();
     this.unitSprites.clear();
+    this.unitShadows.clear();
     this.fireSprites.clear();
     this.pendingMove = null;
     this.alienTimer?.remove();
     this.alienTimer = null;
     this.grid = new QuadGrid({ type: 'isometric', cellWidth: TILE_W, cellHeight: TILE_H, x: 0, y: 0 });
     generateBattleTextures(this);
+    this.createWalkAnimations();
 
     this.add.rectangle(0, 0, 4000, 4000, 0x0a1410).setOrigin(0.5, 0.5).setDepth(-1000);
     this.objectLayer = this.add.container(0, 0);
     this.unitLayer = this.add.container(0, 0);
-    this.fog = this.add.graphics().setDepth(500);
+    this.fogTiles = [];
     this.overlay = this.add.graphics().setDepth(600);
     this.fxLayer = this.add.container(0, 0).setDepth(700);
     this.pathLabel = this.add
@@ -106,8 +109,9 @@ export class BattleScene extends Phaser.Scene {
       for (let x = 0; x < battle.width; x++) {
         const tile = battle.tiles[y][x];
         const pos = this.tileWorld(x, y);
+        const variant = Math.abs((x * 73856093) ^ (y * 19349663)) % 3;
         this.add
-          .image(pos.x, pos.y, `tile-${tile.terrain}`)
+          .image(pos.x, pos.y, `tile-${tile.terrain}-${variant}`)
           .setOrigin(0.5, 0.5)
           .setDepth(-900);
       }
@@ -131,11 +135,12 @@ export class BattleScene extends Phaser.Scene {
           }
           continue;
         }
-        if (existing && existing.texture.key === `obj-${tile.object}`) continue;
+        const textureKey = tile.object === 'tree' && (x + y) % 2 === 0 ? 'obj-tree-2' : `obj-${tile.object}`;
+        if (existing && existing.texture.key === textureKey) continue;
         if (existing) existing.destroy();
         const pos = this.tileWorld(x, y);
         const sprite = this.add
-          .image(pos.x, pos.y + TILE_H / 2, `obj-${tile.object}`)
+          .image(pos.x, pos.y + TILE_H / 2, textureKey)
           .setOrigin(0.5, 1)
           .setDepth((x + y) * 10 + 1);
         this.objectSprites.set(key, sprite);
@@ -215,18 +220,27 @@ export class BattleScene extends Phaser.Scene {
     for (const unit of this.battle!.units) this.createUnitSprite(unit);
   }
 
+  /** Текстура бойца зависит от класса брони (без брони / кевлар / личная броня). */
   private unitTexture(unit: BattleUnit): string {
-    if (unit.faction === 'xcom') return 'unit-soldier';
+    if (unit.faction === 'xcom') {
+      const armor = unit.armor >= 6 ? 'personal' : unit.armor >= 3 ? 'kevlar' : 'none';
+      return `unit-soldier-${armor}`;
+    }
     return `unit-${unit.kind}`;
   }
 
   private createUnitSprite(unit: BattleUnit) {
     const pos = this.tileWorld(unit.x, unit.y);
+    const shadow = this.add
+      .image(pos.x, pos.y + TILE_H / 2 - 2, 'unit-shadow')
+      .setOrigin(0.5, 0.5)
+      .setDepth((unit.x + unit.y) * 10 + 3)
+      .setAlpha(0.85);
+    this.unitShadows.set(unit.id, shadow);
     const sprite = this.add
-      .image(pos.x, pos.y + TILE_H / 2 - 2, this.unitTexture(unit))
+      .sprite(pos.x, pos.y + TILE_H / 2 - 2, this.unitTexture(unit))
       .setOrigin(0.5, 1)
       .setDepth((unit.x + unit.y) * 10 + 5);
-    if (unit.faction === 'alien') sprite.setTint(0xffffff);
     this.unitSprites.set(unit.id, sprite);
   }
 
@@ -452,7 +466,9 @@ export class BattleScene extends Phaser.Scene {
       const pos = this.tileWorld(unit.x, unit.y);
       const targetX = pos.x;
       const targetY = pos.y + TILE_H / 2 - 2;
-      if (Math.abs(sprite.x - targetX) > 1 || Math.abs(sprite.y - targetY) > 1) {
+      const needsMove = Math.abs(sprite.x - targetX) > 1 || Math.abs(sprite.y - targetY) > 1;
+      if (needsMove) {
+        this.tweens.killTweensOf(sprite);
         this.tweens.add({
           targets: sprite,
           x: targetX,
@@ -466,6 +482,7 @@ export class BattleScene extends Phaser.Scene {
       sprite.setVisible(unit.alive ? Boolean(visible) : true);
       sprite.setAlpha(unit.alive ? 1 : 0.32);
       if (!unit.alive) {
+        this.stopWalk(unit, sprite);
         sprite.setTint(0x555555);
         sprite.setAngle(72);
         sprite.setDepth((unit.x + unit.y) * 10 + 2);
@@ -473,29 +490,96 @@ export class BattleScene extends Phaser.Scene {
         sprite.clearTint();
         sprite.setAngle(0);
         sprite.setScale(1, unit.stance === 'crouch' ? 0.82 : 1);
+        if (needsMove) this.startWalk(unit, sprite);
+        else this.stopWalk(unit, sprite);
+      }
+      const shadow = this.unitShadows.get(unit.id);
+      if (shadow) {
+        shadow.setDepth((unit.x + unit.y) * 10 + 3);
+        shadow.setVisible(sprite.visible);
+        shadow.setAlpha(unit.alive ? 0.85 : 0.25);
+        shadow.setScale(unit.stance === 'crouch' ? 0.9 : 1);
       }
     }
   }
 
+  /** Анимации шага: два кадра на каждую текстуру бойца и пришельца. */
+  private createWalkAnimations() {
+    const armorKeys = ['none', 'kevlar', 'personal'];
+    for (const armor of armorKeys) {
+      const key = `walk-soldier-${armor}`;
+      if (this.anims.exists(key)) continue;
+      this.anims.create({
+        key,
+        frames: [{ key: `unit-soldier-${armor}-walk1` }, { key: `unit-soldier-${armor}-walk2` }],
+        frameRate: 7,
+        repeat: -1
+      });
+    }
+    for (const kind of ['sectoid', 'muton', 'floater']) {
+      const key = `walk-${kind}`;
+      if (this.anims.exists(key)) continue;
+      this.anims.create({
+        key,
+        frames: [{ key: `unit-${kind}` }, { key: `unit-${kind}-walk1` }],
+        frameRate: 5,
+        repeat: -1
+      });
+    }
+  }
+
+  private walkAnimKey(unit: BattleUnit): string {
+    if (unit.faction === 'xcom') {
+      const armor = unit.armor >= 6 ? 'personal' : unit.armor >= 3 ? 'kevlar' : 'none';
+      return `walk-soldier-${armor}`;
+    }
+    return `walk-${unit.kind}`;
+  }
+
+  private startWalk(unit: BattleUnit, sprite: Phaser.GameObjects.Sprite) {
+    const key = this.walkAnimKey(unit);
+    if (sprite.anims.currentAnim?.key !== key || !sprite.anims.isPlaying) {
+      if (this.anims.exists(key)) sprite.play(key, true);
+    }
+  }
+
+  private stopWalk(unit: BattleUnit, sprite: Phaser.GameObjects.Sprite) {
+    if (sprite.anims.isPlaying) sprite.stop();
+    const key = this.unitTexture(unit);
+    if (sprite.texture.key !== key) sprite.setTexture(key);
+  }
+
+  /** Тени следуют за спрайтами во время анимации перемещения. */
+  update() {
+    for (const [id, sprite] of this.unitSprites) {
+      const shadow = this.unitShadows.get(id);
+      if (shadow) shadow.setPosition(sprite.x, sprite.y + 1);
+    }
+  }
+
+  /** Туман войны: мягкие перекрывающиеся ромбы (без швов между клетками). */
   private drawFog() {
     const battle = this.battle!;
-    const g = this.fog;
-    g.clear();
+    if (this.fogTiles.length === 0) {
+      for (let y = 0; y < battle.height; y++) {
+        for (let x = 0; x < battle.width; x++) {
+          const pos = this.tileWorld(x, y);
+          const img = this.add
+            .image(pos.x, pos.y, 'fx-fog')
+            .setDepth(500)
+            .setVisible(false);
+          this.fogTiles.push(img);
+        }
+      }
+    }
     for (let y = 0; y < battle.height; y++) {
       for (let x = 0; x < battle.width; x++) {
-        const explored = battle.explored[y][x];
+        const img = this.fogTiles[y * battle.width + x];
+        if (!img) continue;
         const visible = battle.visible[y][x];
-        if (visible) continue;
-        const pos = this.tileWorld(x, y);
-        const alpha = explored ? 0.52 : 0.94;
-        g.fillStyle(0x02060a, alpha);
-        g.beginPath();
-        g.moveTo(pos.x, pos.y - TILE_H / 2);
-        g.lineTo(pos.x + TILE_W / 2, pos.y);
-        g.lineTo(pos.x, pos.y + TILE_H / 2);
-        g.lineTo(pos.x - TILE_W / 2, pos.y);
-        g.closePath();
-        g.fillPath();
+        const explored = battle.explored[y][x];
+        img.setVisible(!visible);
+        img.setAlpha(explored ? 0.62 : 1);
       }
     }
   }
@@ -524,15 +608,45 @@ export class BattleScene extends Phaser.Scene {
       // Достижимые клетки
       if (mode === 'move') {
         const reachable = computeReachable(battle, selected);
-        for (const [key, cost] of reachable) {
+        // Заливка одним путём: у соседних клеток нет швов на стыках.
+        g.fillStyle(0x49b6ff, 0.08);
+        g.beginPath();
+        for (const key of reachable.keys()) {
           const x = key % battle.width;
           const y = Math.floor(key / battle.width);
-          this.diamond(g, x, y);
-          g.fillStyle(0x49b6ff, 0.13);
-          g.fillPath();
-          g.lineStyle(1, 0x49b6ff, 0.18);
-          g.strokePath();
+          this.diamond(g, x, y, 0.97);
         }
+        g.fillPath();
+        // Контур только по внешней границе зоны доступа.
+        const has = (x: number, y: number) => reachable.has(y * battle.width + x);
+        g.lineStyle(1, 0x7fd4ff, 0.16);
+        g.beginPath();
+        for (const key of reachable.keys()) {
+          const x = key % battle.width;
+          const y = Math.floor(key / battle.width);
+          const pos = this.tileWorld(x, y);
+          const n = { x: pos.x, y: pos.y - TILE_H / 2 };
+          const e = { x: pos.x + TILE_W / 2, y: pos.y };
+          const so = { x: pos.x, y: pos.y + TILE_H / 2 };
+          const w = { x: pos.x - TILE_W / 2, y: pos.y };
+          if (!has(x, y - 1)) {
+            g.moveTo(n.x, n.y);
+            g.lineTo(e.x, e.y);
+          }
+          if (!has(x + 1, y)) {
+            g.moveTo(e.x, e.y);
+            g.lineTo(so.x, so.y);
+          }
+          if (!has(x, y + 1)) {
+            g.moveTo(so.x, so.y);
+            g.lineTo(w.x, w.y);
+          }
+          if (!has(x - 1, y)) {
+            g.moveTo(w.x, w.y);
+            g.lineTo(n.x, n.y);
+          }
+        }
+        g.strokePath();
       }
       // Кольцо выделения
       const pos = this.tileWorld(selected.x, selected.y);
@@ -582,13 +696,20 @@ export class BattleScene extends Phaser.Scene {
       if (!unit.alive) continue;
       if (unit.faction === 'alien' && !battle.visible[unit.y]?.[unit.x]) continue;
       const pos = this.tileWorld(unit.x, unit.y);
-      const y = pos.y - (unit.faction === 'xcom' ? 78 : 74);
-      const w = 30;
-      g.fillStyle(0x000000, 0.65);
-      g.fillRect(pos.x - w / 2 - 1, y - 1, w + 2, 6);
+      const y = pos.y - (unit.faction === 'xcom' ? 76 : 70);
+      const w = 22;
+      g.fillStyle(0x000000, 0.6);
+      g.fillRect(pos.x - w / 2 - 1, y - 1, w + 2, 5);
       const ratio = Math.max(0, unit.hp / unit.maxHp);
       g.fillStyle(unit.faction === 'xcom' ? 0x5ce08a : 0xff5a4a, 0.95);
-      g.fillRect(pos.x - w / 2, y, w * ratio, 4);
+      g.fillRect(pos.x - w / 2, y, w * ratio, 3);
+      // Тонкая полоска очков действий у бойцов X-COM.
+      if (unit.faction === 'xcom') {
+        g.fillStyle(0x1a2430, 0.7);
+        g.fillRect(pos.x - w / 2, y + 4, w, 1.5);
+        g.fillStyle(0x7fd4ff, 0.85);
+        g.fillRect(pos.x - w / 2, y + 4, w * Math.max(0, unit.tu / unit.maxTu), 1.5);
+      }
     }
   }
 

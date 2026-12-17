@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { UfopediaPanel, AvengerPanel, SoldiersPanel } from '../../src/ui/panels';
+import { UfopediaPanel, AvengerPanel, SoldiersPanel, LoadoutPanel } from '../../src/ui/panels';
 import { BattleHud } from '../../src/ui/BattleHud';
 import { MainMenu } from '../../src/ui/MainMenu';
 import { useGame } from '../../src/store/gameStore';
@@ -40,6 +40,18 @@ describe('Интерфейс (русский язык)', () => {
     expect(document.body.textContent).toContain('Личный состав');
     expect(document.body.textContent).toContain('Иванов А.');
     expect(document.body.textContent).toContain('Меткость');
+  });
+
+  it('экран рюкзака показывает снаряжение и грузоподъёмность', () => {
+    const geo = createInitialGeo(5);
+    useGame.setState({ panel: 'loadout', loadoutSoldierId: geo.soldiers[0].id, geo });
+    render(<LoadoutPanel />);
+    const text = document.body.textContent ?? '';
+    expect(screen.getByTestId('panel-loadout')).toBeInTheDocument();
+    expect(text).toContain('Грузоподъёмность');
+    expect(text).toContain('Осколочная граната');
+    expect(text).toContain('Склад базы');
+    expect(screen.getByTestId('armor-armor_kevlar')).toBeInTheDocument();
   });
 
   it('боевой HUD показывает имя бойца и патроны', () => {

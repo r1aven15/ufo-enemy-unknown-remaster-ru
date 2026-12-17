@@ -1,0 +1,32 @@
+import { chromium } from '@playwright/test';
+import fs from 'fs';
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+await page.goto('http://localhost:12000/', { waitUntil: 'load' });
+await page.waitForTimeout(1500);
+await page.getByTestId('menu-new-game').click();
+await page.waitForTimeout(1200);
+await page.getByTestId('geo-start-mission').click();
+await page.waitForTimeout(2500);
+const dataUrl = await page.evaluate(() => {
+  const scene = window.__UFO_SCENE__;
+  const keys = scene.textures.getTextureKeys().filter(k => !k.startsWith('__'));
+  const scale = 2;
+  const cellW = 180, cellH = 170, cols = 6;
+  const canvas = document.createElement('canvas');
+  canvas.width = cols * cellW;
+  canvas.height = Math.ceil(keys.length / cols) * cellH;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#12201a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  keys.forEach((key, i) => {
+    const src = scene.textures.get(key).getSourceImage();
+    const x = (i % cols) * cellW, y = Math.floor(i / cols) * cellH;
+    ctx.drawImage(src, x + 6, y + 20, src.width * scale, src.height * scale);
+    ctx.fillStyle = '#9fe6c0'; ctx.font = '11px monospace';
+    ctx.fillText(key, x + 6, y + 14);
+  });
+  return canvas.toDataURL('image/png');
+});
+fs.writeFileSync('/tmp/montage.png', Buffer.from(dataUrl.split(',')[1], 'base64'));
+console.log('saved', (await page.evaluate(() => window.__UFO_SCENE__.textures.getTextureKeys().length)), 'textures');
+await browser.close();

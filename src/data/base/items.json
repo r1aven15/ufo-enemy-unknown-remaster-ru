@@ -1,0 +1,90 @@
+[
+  {
+    "id": "armor_none",
+    "name": "Полевая форма",
+    "kind": "armor",
+    "weight": 0,
+    "armor": 0,
+    "cost": 0,
+    "description": "Стандартная униформа X-COM. Ничего не защищает, зато не сковывает движений."
+  },
+  {
+    "id": "armor_kevlar",
+    "name": "Кевларовая броня",
+    "kind": "armor",
+    "weight": 4,
+    "armor": 3,
+    "cost": 1500,
+    "description": "Бронежилет с керамическими пластинами. Гасит часть урона от осколков и пистолетных пуль."
+  },
+  {
+    "id": "armor_personal",
+    "name": "Личная броня",
+    "kind": "armor",
+    "weight": 6,
+    "armor": 6,
+    "cost": 8000,
+    "requires": "personal_armor",
+    "description": "Сплав пришельцев в основе пластин. Лучшая защита Земли до появления летающей брони."
+  },
+  {
+    "id": "grenade",
+    "name": "Осколочная граната",
+    "kind": "utility",
+    "weight": 2,
+    "charges": 1,
+    "sprite": "grenade",
+    "cost": 300,
+    "description": "Ручная граната с радиусом поражения 3 клетки. Ломает стены и деревянные укрытия."
+  },
+  {
+    "id": "medkit",
+    "name": "Аптечка",
+    "kind": "utility",
+    "weight": 3,
+    "charges": 3,
+    "sprite": "medkit",
+    "cost": 500,
+    "description": "Три заряда стимуляторов: останавливает кровотечение и возвращает здоровье бойцу."
+  },
+  {
+    "id": "ammo_pistol",
+    "name": "Магазин к пистолету",
+    "kind": "ammo",
+    "weight": 1,
+    "ammoFor": "pistol",
+    "ammoCount": 12,
+    "cost": 80,
+    "description": "Запасной магазин на 12 патронов."
+  },
+  {
+    "id": "ammo_rifle",
+    "name": "Магазин к винтовке",
+    "kind": "ammo",
+    "weight": 1,
+    "ammoFor": "rifle",
+    "ammoCount": 20,
+    "cost": 120,
+    "description": "Запасной магазин на 20 патронов к штурмовой винтовке."
+  },
+  {
+    "id": "ammo_cannon",
+    "name": "Снаряд к орудию",
+    "kind": "ammo",
+    "weight": 2,
+    "ammoFor": "heavy_cannon",
+    "ammoCount": 6,
+    "cost": 220,
+    "description": "Шесть бронебойных снарядов для тяжёлого орудия."
+  },
+  {
+    "id": "ammo_rocket",
+    "name": "Ракета",
+    "kind": "ammo",
+    "weight": 3,
+    "ammoFor": "rocket_launcher",
+    "ammoCount": 1,
+    "cost": 400,
+    "description": "Одна неуправляемая ракета с осколочной боевой частью."
+  }
+]

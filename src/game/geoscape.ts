@@ -1,4 +1,5 @@
 import { ALIENS, CRAFT, RESEARCH, getResearch } from './registry';
+import { defaultLoadout } from './loadout';
 import { Rng } from './rng';
 import type { GeoState, MissionConfig, Soldier, UfoContact } from './types';
 
@@ -40,6 +41,7 @@ export function createSoldier(index: number, seed = 1): Soldier {
     strength: rng.int(28, 40),
     armor: 0,
     weaponId: index % 4 === 3 ? 'heavy_cannon' : 'rifle',
+    ...defaultLoadout(),
     missions: 0,
     kills: 0,
     status: 'ok'
