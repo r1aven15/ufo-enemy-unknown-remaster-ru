@@ -43,14 +43,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      # Android SDK уже предустановлен на ubuntu-latest: используем его напрямую,
+      # чтобы не зависеть от sdkmanager (пакет 'tools' в новых cmdline-tools отсутствует).
+      - name: Проверка Android SDK
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
       - run: npm ci
       - run: npm run build
       - name: Синхронизация Capacitor
         run: npx cap sync android
       - name: Gradle assembleDebug
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
       - name: Копирование APK в dist/android
         run: |
           mkdir -p dist/android
