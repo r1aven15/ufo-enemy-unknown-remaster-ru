@@ -1,0 +1,82 @@
+[
+  {
+    "id": "alien_alloys",
+    "name": "Сплав пришельцев",
+    "days": 12,
+    "cost": 120,
+    "requires": [],
+    "unlocks": ["personal_armor", "avenger"],
+    "description": "Сверхпрочный сплав, из которого построены корпуса НЛО. Открывает личную броню и корпус Мстителя.",
+    "category": "Технологии"
+  },
+  {
+    "id": "sectoid_autopsy",
+    "name": "Вскрытие: Сектоид",
+    "days": 6,
+    "cost": 60,
+    "requires": [],
+    "unlocks": ["psi_lab", "plasma_pistol"],
+    "description": "Вскрытие тела Сектоида раскрывает его псионическую структуру. Открывает пси-лабораторию.",
+    "category": "Пришельцы"
+  },
+  {
+    "id": "muton_autopsy",
+    "name": "Вскрытие: Мутон",
+    "days": 9,
+    "cost": 90,
+    "requires": ["sectoid_autopsy"],
+    "unlocks": ["heavy_plasma"],
+    "description": "Изучение генетически усиленного тела Мутона позволяет скопировать его тяжёлую плазму.",
+    "category": "Пришельцы"
+  },
+  {
+    "id": "plasma_rifle",
+    "name": "Плазма: винтовка",
+    "days": 14,
+    "cost": 150,
+    "requires": ["sectoid_autopsy"],
+    "unlocks": ["plasma_rifle_build"],
+    "description": "Реверс-инжиниринг плазменной винтовки. Позволяет производить плазменное оружие на базе.",
+    "category": "Оружие"
+  },
+  {
+    "id": "psi_lab",
+    "name": "Пси-лаборатория",
+    "days": 18,
+    "cost": 200,
+    "requires": ["sectoid_autopsy"],
+    "unlocks": ["psi_amp"],
+    "description": "Лаборатория для тренировки псионических способностей оперативников.",
+    "category": "Технологии"
+  },
+  {
+    "id": "ufo_navigation",
+    "name": "Навигация НЛО",
+    "days": 16,
+    "cost": 180,
+    "requires": ["alien_alloys"],
+    "unlocks": ["avenger"],
+    "description": "Расшифровка звёздных карт и гравитационных двигателей пришельцев. Ключ к постройке Мстителя.",
+    "category": "Корабли"
+  },
+  {
+    "id": "personal_armor",
+    "name": "Личная броня",
+    "days": 10,
+    "cost": 100,
+    "requires": ["alien_alloys"],
+    "unlocks": ["armor_build"],
+    "description": "Броня из сплава пришельцев: +12 к защите оперативника.",
+    "category": "Технологии"
+  },
+  {
+    "id": "avenger",
+    "name": "Мститель (Avenger)",
+    "days": 25,
+    "cost": 400,
+    "requires": ["ufo_navigation", "alien_alloys"],
+    "unlocks": ["craft_avenger"],
+    "description": "Финальный корабль X-COM: скорость 5400, ускорение 1200, топливо 60, 2 оружейных отсека, урон 1200, грузовой отсек 26, отсек БПЛА 4.",
+    "category": "Корабли"
+  }
+]

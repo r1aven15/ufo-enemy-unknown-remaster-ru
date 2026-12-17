@@ -1,0 +1,46 @@
+[
+  {
+    "id": "interceptor",
+    "name": "Перехватчик",
+    "role": "fighter",
+    "maxSpeed": 2100,
+    "acceleration": 900,
+    "fuel": 30,
+    "weaponPods": 1,
+    "damage": 500,
+    "cargo": 0,
+    "droneBay": 0,
+    "hull": 60,
+    "description": "Быстрый одноместный перехватчик. Основной воздушный боец X-COM до появления Мстителя."
+  },
+  {
+    "id": "skyranger",
+    "name": "Небостранник",
+    "role": "transport",
+    "maxSpeed": 1400,
+    "acceleration": 600,
+    "fuel": 40,
+    "weaponPods": 0,
+    "damage": 0,
+    "cargo": 14,
+    "droneBay": 0,
+    "hull": 80,
+    "description": "Транспортный самолёт для высадки отряда. Не имеет вооружения, но способен доставить 14 оперативников."
+  },
+  {
+    "id": "avenger",
+    "name": "Мститель",
+    "latin": "Avenger",
+    "role": "ultimate",
+    "maxSpeed": 5400,
+    "acceleration": 1200,
+    "fuel": 60,
+    "weaponPods": 2,
+    "damage": 1200,
+    "cargo": 26,
+    "droneBay": 4,
+    "hull": 150,
+    "description": "Гибридный корабль на основе технологий пришельцев: сплав «элериум», плазменные двигатели и гравитационный щит. Самый быстрый и мощный корабль X-COM. Требует исследований «Навигация НЛО» и «Сплав пришельцев».",
+    "unlock": "avenger"
+  }
+]

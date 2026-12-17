@@ -1,0 +1,43 @@
+{
+  "id": "ufo-remaster-pack",
+  "name": "Ремастер-пак",
+  "version": "1.0.0",
+  "description": "Официальный мод ремастера: лазерная винтовка и «Сектоид-командир». Демонстрирует поддержку модов через JSON.",
+  "weapons": [
+    {
+      "id": "laser_rifle",
+      "name": "Лазерная винтовка",
+      "class": "Лазер",
+      "damage": 42,
+      "accuracy": 70,
+      "tuSnap": 26,
+      "tuAimed": 50,
+      "tuAuto": 40,
+      "range": 22,
+      "ammoMax": 35,
+      "reloadTu": 14,
+      "weight": 9,
+      "sprite": "laser",
+      "description": "Мод-оружие: лазерная винтовка с бесконечной перезарядкой от батареи. Точная и лёгкая."
+    }
+  ],
+  "aliens": [
+    {
+      "id": "sectoid_leader",
+      "name": "Сектоид-командир",
+      "hp": 42,
+      "tu": 60,
+      "reaction": 55,
+      "accuracy": 65,
+      "armor": 4,
+      "psi": 85,
+      "weapon": "plasma_rifle",
+      "color": "#d8e8a8",
+      "sprite": "sectoid",
+      "ufopedia": "Мод-пришелец: Сектоид-командир носит плазменную винтовку и обладает усиленными пси-способностями. Приоритетная цель для захвата живым.",
+      "psiAttack": true,
+      "capture": true
+    }
+  ],
+  "research": []
+}

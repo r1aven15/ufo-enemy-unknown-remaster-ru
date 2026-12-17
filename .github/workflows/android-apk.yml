@@ -1,0 +1,63 @@
+name: Сборка PWA и Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Юнит-тесты и сборка PWA
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Проверка типов и юнит-тесты
+        run: npm run test
+      - name: Сборка PWA
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pwa-dist
+          path: dist
+          retention-days: 14
+
+  android:
+    name: Сборка app-debug.apk
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run build
+      - name: Синхронизация Capacitor
+        run: npx cap sync android
+      - name: Gradle assembleDebug
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Копирование APK в dist/android
+        run: |
+          mkdir -p dist/android
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/android/app-debug.apk
+          ls -la dist/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: dist/android/app-debug.apk
+          retention-days: 30
