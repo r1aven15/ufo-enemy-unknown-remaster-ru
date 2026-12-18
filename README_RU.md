@@ -21,16 +21,20 @@
 
 ---
 
-## 0. Тестирование прямо сейчас
+## 0. Постоянные ссылки (проверка в любой момент)
 
 | Что | Ссылка |
 | --- | --- |
-| Игра (dev-сборка, горячая перезагрузка) | https://work-1-rvbzekoecovzeluk.prod-runtime.all-hands.dev/ |
-| Игра (production PWA + service worker) | https://work-2-rvbzekoecovzeluk.prod-runtime.all-hands.dev/ |
-| Скачать APK прямо на телефон | https://work-2-rvbzekoecovzeluk.prod-runtime.all-hands.dev/download/app-debug.apk |
+| **Игра в браузере (GitHub Pages, PWA)** | https://r1aven15.github.io/ufo-enemy-unknown-remaster-ru/ |
+| **APK для Android (GitHub Releases, всегда последняя сборка)** | https://github.com/r1aven15/ufo-enemy-unknown-remaster-ru/releases/latest/download/app-debug.apk |
+| Исходники и история версий | https://github.com/r1aven15/ufo-enemy-unknown-remaster-ru |
 
-Ссылки живут, пока запущены `npm run dev` (порт 12000) и `npm run preview` (порт 12001).
-APK в `dist/download/` обновляется командой `npm run apk:publish` (входит в `npm run android:apk`).
+Ссылки постоянные: PWA пересобирается workflow `.github/workflows/pages.yml` при каждом пуше в `master`,
+APK прикладывается к релизу (workflow `.github/workflows/android-apk.yml` + `gh release upload`).
+Страница игры открывается на телефоне в ландшафте, ставится как PWA («Добавить на главный экран»)
+и работает офлайн после первого запуска.
+
+Локальная разработка: `npm run dev` (порт 12000), `npm run preview` (порт 12001).
 
 ---
 
