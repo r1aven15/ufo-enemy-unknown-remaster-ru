@@ -1,0 +1,20 @@
+import { chromium } from '@playwright/test';
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = [];
+page.on('pageerror', e => errs.push(e.message));
+page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+await page.goto('http://localhost:12000/', { waitUntil: 'load' });
+await page.waitForTimeout(1800);
+await page.getByTestId('menu-new-game').click();
+await page.waitForTimeout(1500);
+await page.getByTestId('geo-soldiers').click().catch(async () => {
+  await page.evaluate(() => window.__UFO_STORE__?.getState?.().setPanel('soldiers'));
+});
+await page.waitForTimeout(700);
+await page.screenshot({ path: '/tmp/soldiers.png' });
+await page.getByTestId('open-loadout-soldier-1').click();
+await page.waitForTimeout(700);
+await page.screenshot({ path: '/tmp/loadout.png' });
+console.log('ERRORS', errs.slice(0,4));
+await browser.close();

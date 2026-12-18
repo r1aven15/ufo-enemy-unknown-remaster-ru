@@ -109,6 +109,8 @@ export interface BattleUnit {
   stance: 'stand' | 'crouch';
   weaponId: string;
   ammo: number;
+  /** Сколько полных перезарядок осталось (запасные магазины из рюкзака). */
+  ammoReserve?: number;
   inventory: { weaponId: string; ammo: number }[];
   armor: number;
   alive: boolean;
@@ -162,6 +164,35 @@ export interface BattleState {
   autoEndTurn: boolean;
 }
 
+export type ItemKind = 'armor' | 'utility' | 'ammo';
+
+/** Предмет снаряжения: броня, граната, аптечка или запасной магазин. */
+export interface ItemDef {
+  id: string;
+  name: string;
+  kind: ItemKind;
+  weight: number;
+  cost: number;
+  description: string;
+  /** Класс защиты (только для брони). */
+  armor?: number;
+  /** Число зарядов (гранаты, аптечки). */
+  charges?: number;
+  /** Оружие, к которому подходят патроны. */
+  ammoFor?: string;
+  /** Сколько патронов в одном магазине. */
+  ammoCount?: number;
+  /** Технология, открывающая предмет. */
+  requires?: string;
+  sprite?: string;
+}
+
+/** Предмет в рюкзаке бойца. */
+export interface SoldierItem {
+  itemId: string;
+  count: number;
+}
+
 export interface Soldier {
   id: string;
   name: string;
@@ -174,6 +205,10 @@ export interface Soldier {
   strength: number;
   armor: number;
   weaponId: string;
+  /** Идентификатор надетой брони (см. items.json). */
+  armorId?: string;
+  /** Содержимое рюкзака. */
+  items?: SoldierItem[];
   missions: number;
   kills: number;
   status: 'ok' | 'wounded' | 'dead';

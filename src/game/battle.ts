@@ -1,4 +1,5 @@
-import { getAlien, getWeapon } from './registry';
+import { findItem, getAlien, getWeapon } from './registry';
+import { armorValue } from './loadout';
 import { generateMap, MAP_SIZE } from './mapgen';
 import { Rng, rollDamage } from './rng';
 import { computeReachable, findPath, isPassable, tileMoveCost, type PathNode } from './pathfinding';
@@ -56,6 +57,20 @@ export function createBattle(
   soldiers.forEach((s, i) => {
     const pos = xcomSpawn[i % xcomSpawn.length];
     const weapon = getWeapon(s.weaponId);
+    // Снаряжение из рюкзака: гранаты, аптечки и запасные магазины.
+    const inventory: BattleUnit['inventory'] = [{ weaponId: s.weaponId, ammo: weapon.ammoMax }];
+    let spareAmmo = 0;
+    for (const entry of s.items ?? []) {
+      const def = findItem(entry.itemId);
+      if (!def) continue;
+      if (def.kind === 'utility') {
+        const carried = getWeapon(entry.itemId);
+        inventory.push({ weaponId: entry.itemId, ammo: (carried.ammoMax || 1) * entry.count });
+      } else if (def.kind === 'ammo' && def.ammoFor === s.weaponId) {
+        spareAmmo += (def.ammoCount ?? 0) * entry.count;
+      }
+    }
+    const ammoReserve = 1 + Math.floor(spareAmmo / Math.max(1, weapon.ammoMax));
     units.push({
       id: s.id,
       name: s.name,
@@ -77,12 +92,9 @@ export function createBattle(
       stance: 'stand',
       weaponId: s.weaponId,
       ammo: weapon.ammoMax,
-      inventory: [
-        { weaponId: s.weaponId, ammo: weapon.ammoMax },
-        { weaponId: 'grenade', ammo: 1 },
-        { weaponId: 'medkit', ammo: 3 }
-      ],
-      armor: s.armor,
+      inventory,
+      ammoReserve,
+      armor: s.armorId ? armorValue(s) : s.armor,
       alive: true,
       kills: 0,
       psi: 0,
@@ -195,9 +207,14 @@ export function reloadWeapon(state: BattleState, id: string): boolean {
   const weapon = getWeapon(unit.weaponId);
   if (unit.tu < weapon.reloadTu) return false;
   if (unit.ammo === weapon.ammoMax) return false;
+  if ((unit.ammoReserve ?? 0) <= 0) {
+    pushLog(state, `${unit.name}: закончились патроны к ${weapon.name}.`);
+    return false;
+  }
   unit.tu -= weapon.reloadTu;
   unit.ammo = weapon.ammoMax;
-  pushLog(state, `${unit.name}: перезарядка ${weapon.name}.`);
+  unit.ammoReserve = (unit.ammoReserve ?? 0) - 1;
+  pushLog(state, `${unit.name}: перезарядка ${weapon.name} (резерв: ${unit.ammoReserve}).`);
   return true;
 }
 

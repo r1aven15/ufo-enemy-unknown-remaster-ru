@@ -32,7 +32,13 @@ const roster = (): Soldier[] =>
     reaction: 50,
     strength: 30,
     armor: 0,
+    armorId: 'armor_none',
     weaponId: 'rifle',
+    // стандартный комплект: граната и аптечка
+    items: [
+      { itemId: 'grenade', count: 1 },
+      { itemId: 'medkit', count: 1 }
+    ],
     missions: 0,
     kills: 0,
     status: 'ok' as const

@@ -20,6 +20,7 @@ import {
 } from '../game/battle';
 import { findPath } from '../game/pathfinding';
 import { getWeapon } from '../game/registry';
+import { addItem, ensureLoadout, loadoutWeight, removeItem, setArmor, soldierCapacity } from '../game/loadout';
 import {
   advanceTime,
   applyBattleResult,
@@ -39,6 +40,7 @@ export type Panel =
   | 'ufopedia'
   | 'avenger'
   | 'inventory'
+  | 'loadout'
   | 'log'
   | 'mods'
   | 'interception'
@@ -57,6 +59,8 @@ const SAVE_KEY = 'ufo-remaster-save-v1';
 interface GameStore {
   screen: Screen;
   panel: Panel;
+  /** Боец, чей рюкзак открыт. */
+  loadoutSoldierId: string | null;
   geo: GeoState;
   battle: BattleState | null;
   toasts: { id: number; text: string; type: 'info' | 'warn' | 'good' }[];
@@ -83,6 +87,10 @@ interface GameStore {
   doResearch: (id: string) => void;
   hire: () => void;
   setSoldierWeapon: (soldierId: string, weaponId: string) => void;
+  openLoadout: (soldierId: string) => void;
+  equipArmor: (soldierId: string, armorId: string) => void;
+  addItemToSoldier: (soldierId: string, itemId: string) => void;
+  removeItemFromSoldier: (soldierId: string, itemId: string) => void;
 
   selectUnit: (id: string) => void;
   moveSelectedTo: (x: number, y: number) => void;
@@ -109,6 +117,7 @@ let eventSeq = 0;
 export const useGame = create<GameStore>()((set, getState) => ({
   screen: 'menu',
   panel: null,
+  loadoutSoldierId: null,
   geo: createInitialGeo(),
   battle: null,
   toasts: [],
@@ -216,10 +225,55 @@ export const useGame = create<GameStore>()((set, getState) => ({
     if (!geo.unlockedWeapons.includes(weaponId)) return;
     const soldier = geo.soldiers.find((s) => s.id === soldierId);
     if (!soldier) return;
+    if (loadoutWeight(soldier, weaponId) > soldierCapacity(soldier)) {
+      getState().pushToast(`${soldier.name}: не хватает сил на ${getWeapon(weaponId).name}.`, 'warn');
+      return;
+    }
     soldier.weaponId = weaponId;
     set({ geo });
     getState().autosave();
     getState().pushToast(`${soldier.name}: назначено «${getWeapon(weaponId).name}».`, 'good');
+  },
+
+  openLoadout: (soldierId) => {
+    set({ panel: 'loadout', loadoutSoldierId: soldierId });
+  },
+
+  equipArmor: (soldierId, armorId) => {
+    const geo = structuredClone(getState().geo);
+    const soldier = geo.soldiers.find((s) => s.id === soldierId);
+    if (!soldier) return;
+    const result = setArmor(soldier, armorId);
+    if (!result.ok) {
+      getState().pushToast(result.reason ?? 'Не удалось надеть броню.', 'warn');
+      return;
+    }
+    set({ geo });
+    getState().autosave();
+    getState().pushToast(`${soldier.name}: надета ${armorId === 'armor_none' ? 'полевая форма' : 'броня'}.`, 'good');
+  },
+
+  addItemToSoldier: (soldierId, itemId) => {
+    const geo = structuredClone(getState().geo);
+    const soldier = geo.soldiers.find((s) => s.id === soldierId);
+    if (!soldier) return;
+    const result = addItem(soldier, itemId);
+    if (!result.ok) {
+      getState().pushToast(result.reason ?? 'Не удалось положить предмет.', 'warn');
+      return;
+    }
+    set({ geo });
+    getState().autosave();
+  },
+
+  removeItemFromSoldier: (soldierId, itemId) => {
+    const geo = structuredClone(getState().geo);
+    const soldier = geo.soldiers.find((s) => s.id === soldierId);
+    if (!soldier) return;
+    if (removeItem(soldier, itemId)) {
+      set({ geo });
+      getState().autosave();
+    }
   },
 
   hire: () => {
@@ -471,6 +525,8 @@ export const useGame = create<GameStore>()((set, getState) => ({
     try {
       const data = await get<{ geo: GeoState; battle: BattleState | null }>(SAVE_KEY);
       if (!data) return false;
+      // Совместимость со старыми сохранениями: достраиваем рюкзаки.
+      data.geo.soldiers?.forEach(ensureLoadout);
       set({
         geo: data.geo,
         battle: data.battle,

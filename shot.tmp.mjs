@@ -1,0 +1,15 @@
+import { chromium } from '@playwright/test';
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = [];
+page.on('pageerror', e => errs.push(e.message));
+page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+await page.goto('http://localhost:12000/', { waitUntil: 'load' });
+await page.waitForTimeout(2500);
+await page.getByTestId('menu-new-game').click();
+await page.waitForTimeout(2000);
+await page.getByTestId('geo-start-mission').click();
+await page.waitForTimeout(3500);
+await page.screenshot({ path: '/tmp/battle-new.png' });
+console.log('ERRORS:', errs.slice(0, 5));
+await browser.close();

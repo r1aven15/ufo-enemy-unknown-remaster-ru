@@ -14,8 +14,9 @@
     "cap:sync": "cap sync android",
     "cap:open": "cap open android",
     "android:sync": "npm run build && cap sync android",
-    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug && mkdir -p ../dist/android && cp app/build/outputs/apk/debug/app-debug.apk ../dist/android/app-debug.apk",
-    "icons": "node scripts/make-icons.mjs && node scripts/make-android-icons.mjs"
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug && mkdir -p ../dist/android && cp app/build/outputs/apk/debug/app-debug.apk ../dist/android/app-debug.apk && cd .. && npm run apk:publish",
+    "icons": "node scripts/make-icons.mjs && node scripts/make-android-icons.mjs",
+    "apk:publish": "mkdir -p dist/download && cp dist/android/app-debug.apk dist/download/app-debug.apk"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

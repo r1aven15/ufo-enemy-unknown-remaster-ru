@@ -58,3 +58,13 @@ npm run android:apk
   В бою комплект читается в `createBattle` (`battle.ts`): инвентарь, `ammoReserve`, `armorValue`.
 - Модалка `Modal` использует `panel-scroll`: контент должен помещаться или прокручиваться;
   на телефоне в ландшафте включаются две колонки (`sm:grid-cols-2`).
+
+## Правило отчётов: постоянные ссылки
+Пользователь проверяет игру с GitHub, а не через временные runtime-URL. После каждого изменения:
+1. Смёржить ветку в `master` (workflow `pages.yml` деплоит PWA автоматически).
+2. Убедиться, что https://r1aven15.github.io/ufo-enemy-unknown-remaster-ru/ отдаёт новый бандл
+   (`curl -s ... | grep -o 'assets/index-[A-Za-z0-9_-]*\.js'` — хэш должен совпасть с `dist/index.html`).
+3. Обновить GitHub Release `latest` с APK, чтобы работала постоянная ссылка
+   https://github.com/r1aven15/ufo-enemy-unknown-remaster-ru/releases/latest/download/app-debug.apk
+   (`gh release upload`/`gh release create`).
+4. В отчёте давать только эти две постоянные ссылки; временные runtime-URL — лишь как дополнение.

@@ -143,6 +143,9 @@ export function BattleHud() {
                 {unit?.ammo ?? 0}
                 <span className="text-[11px] text-ufo-dim">/{weapon?.ammoMax ?? 0}</span>
               </div>
+              <div className="text-[8.5px] text-ufo-dim" data-testid="hud-reserve">
+                запас: {unit?.ammoReserve ?? 0} маг.
+              </div>
             </div>
             <RetroButton onClick={reload} className="w-full !py-[2px] !text-[8.5px]" testId="hud-reload">
               ⟳ Перезарядка

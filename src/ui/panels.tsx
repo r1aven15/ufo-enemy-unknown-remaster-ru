@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react';
 import { useGame } from '../store/gameStore';
-import { ALIENS, CRAFT, MODS, RESEARCH, WEAPONS, getWeapon } from '../game/registry';
+import { ALIENS, CRAFT, MODS, RESEARCH, WEAPONS, getItem, getWeapon } from '../game/registry';
+import {
+  armorValue,
+  availableItems,
+  loadoutWeight,
+  soldierArmorId,
+  soldierCapacity,
+  soldierItems
+} from '../game/loadout';
 import { availableResearch, formatGameDate, formatMoney } from '../game/geoscape';
 import { KeyValue, Modal, RetroButton, SectionTitle, StatBar, WeaponSilhouette } from './common';
 
@@ -203,6 +211,7 @@ export function SoldiersPanel() {
   const geo = useGame((s) => s.geo);
   const hire = useGame((s) => s.hire);
   const setWeapon = useGame((s) => s.setSoldierWeapon);
+  const openLoadout = useGame((s) => s.openLoadout);
   return (
     <PanelShell
       title="Личный состав"
@@ -231,6 +240,7 @@ export function SoldiersPanel() {
               <th>Миссии</th>
               <th>Убийства</th>
               <th>Оружие</th>
+              <th>Рюкзак</th>
               <th>Статус</th>
             </tr>
           </thead>
@@ -259,6 +269,15 @@ export function SoldiersPanel() {
                       </option>
                     ))}
                   </select>
+                </td>
+                <td>
+                  <RetroButton
+                    className="!px-1.5 !py-0.5 !text-[8.5px]"
+                    onClick={() => openLoadout(s.id)}
+                    testId={`open-loadout-${s.id}`}
+                  >
+                    Рюкзак
+                  </RetroButton>
                 </td>
                 <td className={s.status === 'wounded' ? 'text-ufo-warn' : 'text-ufo-accent'}>
                   {s.status === 'ok' ? 'готов' : s.status === 'wounded' ? 'ранен' : 'погиб'}
@@ -623,5 +642,240 @@ export function InterceptionModal() {
         ))}
       </div>
     </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Рюкзак бойца                                                       */
+/* ------------------------------------------------------------------ */
+
+function itemSprite(itemId: string, kind: string): string {
+  if (kind === 'armor') return 'armor';
+  if (itemId === 'grenade') return 'grenade';
+  if (itemId === 'medkit') return 'medkit';
+  if (kind === 'ammo') return 'ammo';
+  return 'armor';
+}
+
+/** Экран рюкзака: оружие, броня и снаряжение бойца. */
+export function LoadoutPanel() {
+  const geo = useGame((s) => s.geo);
+  const soldierId = useGame((s) => s.loadoutSoldierId);
+  const setPanel = useGame((s) => s.setPanel);
+  const setWeapon = useGame((s) => s.setSoldierWeapon);
+  const equipArmor = useGame((s) => s.equipArmor);
+  const addItemToSoldier = useGame((s) => s.addItemToSoldier);
+  const removeItemFromSoldier = useGame((s) => s.removeItemFromSoldier);
+
+  const soldier = geo.soldiers.find((s) => s.id === soldierId) ?? geo.soldiers[0];
+  if (!soldier) {
+    return (
+      <PanelShell title="Рюкзак">
+        <div className="text-[11px] text-ufo-dim">В казарме нет бойцов.</div>
+      </PanelShell>
+    );
+  }
+
+  const capacity = soldierCapacity(soldier);
+  const weight = loadoutWeight(soldier);
+  const free = Math.max(0, Math.round((capacity - weight) * 10) / 10);
+  const overWeight = weight > capacity;
+  const bag = soldierItems(soldier);
+  const stock = availableItems(geo);
+  const armorId = soldierArmorId(soldier);
+  const weapon = getWeapon(soldier.weaponId);
+
+  return (
+    <PanelShell
+      title={`Рюкзак · ${soldier.name}`}
+      wide
+      testId="panel-loadout"
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-ufo-dim">
+          <span>
+            Вес {weight} / {capacity} кг · свободно {free} кг
+          </span>
+          <div className="flex items-center gap-1">
+            <RetroButton onClick={() => setPanel('soldiers')} testId="loadout-back">
+              ← К списку бойцов
+            </RetroButton>
+            <RetroButton onClick={() => setPanel(null)}>Закрыть</RetroButton>
+          </div>
+        </div>
+      }
+    >
+      <div className="grid gap-2 sm:grid-cols-2">
+        {/* Левая колонка: боец, оружие, броня */}
+        <div className="space-y-2">
+          <div className="hud-panel-flat px-2.5 py-2">
+            <div className="flex items-baseline justify-between">
+              <span className="text-[12px] text-ufo-accent">{soldier.name}</span>
+              <span className="text-[9.5px] uppercase tracking-wider text-ufo-dim">{soldier.rank}</span>
+            </div>
+            <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px] text-ufo-text/85">
+              <span>HP: {soldier.maxHp}</span>
+              <span>TU: {soldier.tu}</span>
+              <span>Меткость: {soldier.accuracy}</span>
+              <span>Реакция: {soldier.reaction}</span>
+              <span>Выносливость: {soldier.strength}</span>
+              <span>Броня: {armorValue(soldier)}</span>
+            </div>
+            <div className="mt-2">
+              <div className="mb-1 flex items-center justify-between text-[9px] uppercase tracking-wider text-ufo-dim">
+                <span>Грузоподъёмность</span>
+                <span className={overWeight ? 'text-red-400' : 'text-ufo-accent'}>
+                  {weight} / {capacity} кг
+                </span>
+              </div>
+              <StatBar
+                value={Math.min(weight, capacity)}
+                max={capacity}
+                color={overWeight ? '#ff6b6b' : weight / capacity > 0.85 ? '#ffcf5c' : '#5ce08a'}
+              />
+            </div>
+          </div>
+
+          <div>
+            <SectionTitle>Оружие в руках</SectionTitle>
+            <div className="flex items-center gap-2">
+              <WeaponSilhouette sprite={weapon.sprite} size={54} />
+              <select
+                className="hud-input flex-1 !text-[10px]"
+                value={soldier.weaponId}
+                data-testid="loadout-weapon-select"
+                onChange={(e) => setWeapon(soldier.id, e.target.value)}
+              >
+                {geo.unlockedWeapons.map((id) => {
+                  const w = getWeapon(id);
+                  return (
+                    <option key={id} value={id}>
+                      {w.name} · {w.weight} кг
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+            <div className="mt-1 text-[9px] leading-snug text-ufo-dim">{weapon.description}</div>
+          </div>
+
+          <div>
+            <SectionTitle>Броня</SectionTitle>
+            <div className="space-y-1">
+              {stock
+                .filter((item) => item.kind === 'armor')
+                .map((armor) => {
+                  const active = armor.id === armorId;
+                  return (
+                    <button
+                      key={armor.id}
+                      type="button"
+                      data-testid={`armor-${armor.id}`}
+                      onClick={() => equipArmor(soldier.id, armor.id)}
+                      className={`hud-panel-flat flex w-full items-center gap-2 px-2 py-1.5 text-left transition-colors ${
+                        active ? '!border-ufo-accent/70 bg-ufo-accent/10' : 'hover:border-ufo-accent/40'
+                      }`}
+                    >
+                      <WeaponSilhouette sprite="armor" size={38} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[10.5px] text-ufo-text">{armor.name}</span>
+                        <span className="block text-[9px] text-ufo-dim">
+                          защита {armor.armor ?? 0} · вес {armor.weight} кг
+                        </span>
+                      </span>
+                      <span className={`text-[8.5px] uppercase ${active ? 'text-ufo-accent' : 'text-ufo-dim'}`}>
+                        {active ? 'надето' : 'надеть'}
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+
+          <div className="hud-panel-flat px-2.5 py-2 text-[9.5px] leading-snug text-ufo-dim">
+            <div className="mb-1 text-[9px] uppercase tracking-wider text-ufo-accent/80">Справка</div>
+            Грузоподъёмность равна выносливости. Гранаты и аптечки попадают в бой, запасные магазины
+            увеличивают число перезарядок. Перегруз не позволяет брать новые предметы.
+          </div>
+        </div>
+
+        {/* Правая колонка: рюкзак и склад */}
+        <div className="space-y-2">
+          <SectionTitle>Рюкзак</SectionTitle>
+          <div className="space-y-1" data-testid="loadout-bag">
+            {bag.length === 0 && (
+              <div className="hud-panel-flat px-2 py-3 text-center text-[10px] text-ufo-dim">
+                Рюкзак пуст. Добавьте снаряжение со склада базы.
+              </div>
+            )}
+            {bag.map((entry) => {
+              const def = getItem(entry.itemId);
+              return (
+                <div
+                  key={entry.itemId}
+                  data-testid={`bag-item-${entry.itemId}`}
+                  className="hud-panel-flat flex items-center gap-2 px-2 py-1.5"
+                >
+                  <WeaponSilhouette sprite={itemSprite(def.id, def.kind)} size={36} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[10.5px] text-ufo-text">
+                      {def.name}
+                      {entry.count > 1 && <span className="text-ufo-accent"> ×{entry.count}</span>}
+                    </span>
+                    <span className="block text-[9px] text-ufo-dim">
+                      {def.weight * entry.count} кг · {def.kind === 'ammo' ? `+${def.ammoCount} патронов` : 'снаряжение'}
+                    </span>
+                  </span>
+                  <RetroButton
+                    className="shrink-0 !px-1.5 !py-0.5 !text-[10px]"
+                    onClick={() => removeItemFromSoldier(soldier.id, entry.itemId)}
+                    testId={`bag-remove-${entry.itemId}`}
+                    aria-label={`Убрать ${def.name}`}
+                  >
+                    −
+                  </RetroButton>
+                  <RetroButton
+                    className="shrink-0 !px-1.5 !py-0.5 !text-[10px]"
+                    onClick={() => addItemToSoldier(soldier.id, entry.itemId)}
+                    testId={`bag-add-${entry.itemId}`}
+                    aria-label={`Добавить ${def.name}`}
+                  >
+                    +
+                  </RetroButton>
+                </div>
+              );
+            })}
+          </div>
+
+          <SectionTitle>Склад базы</SectionTitle>
+          <div className="max-h-[240px] space-y-1 overflow-y-auto pr-0.5" data-testid="loadout-stock">
+            {stock
+              .filter((item) => item.kind !== 'armor')
+              .map((item) => {
+                const fits = item.weight <= free;
+                return (
+                  <div key={item.id} className="hud-panel-flat flex items-center gap-2 px-2 py-1.5">
+                    <WeaponSilhouette sprite={itemSprite(item.id, item.kind)} size={34} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[10px] text-ufo-text">{item.name}</span>
+                      <span className="block truncate text-[9px] text-ufo-dim">
+                        {item.weight} кг · {item.description}
+                      </span>
+                    </span>
+                    <RetroButton
+                      className="shrink-0 !px-1.5 !py-0.5 !text-[10px]"
+                      disabled={!fits}
+                      onClick={() => addItemToSoldier(soldier.id, item.id)}
+                      testId={`stock-add-${item.id}`}
+                      aria-label={`Добавить ${item.name}`}
+                    >
+                      +
+                    </RetroButton>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      </div>
+    </PanelShell>
   );
 }

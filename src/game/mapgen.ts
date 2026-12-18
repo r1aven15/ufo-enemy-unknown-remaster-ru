@@ -171,7 +171,9 @@ export function generateMap(mission: MissionConfig): { tiles: Tile[][]; xcomSpaw
     }
   }
 
-  return { tiles, xcomSpawn: shuffle(xcomSpawn, rng), alienSpawn: shuffle(alienSpawn, rng) };
+  // Отряд высаживается в шахматном порядке, чтобы бойцы не перекрывали друг друга.
+  const spread = [...xcomSpawn.filter((p) => (p.x + p.y) % 2 === 0), ...xcomSpawn.filter((p) => (p.x + p.y) % 2 === 1)];
+  return { tiles, xcomSpawn: spread, alienSpawn: shuffle(alienSpawn, rng) };
 }
 
 function shuffle<T>(arr: T[], rng: Rng): T[] {

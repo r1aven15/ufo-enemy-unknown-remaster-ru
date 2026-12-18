@@ -2,8 +2,9 @@ import weaponsBase from '../data/base/weapons.json';
 import aliensBase from '../data/base/aliens.json';
 import craftBase from '../data/base/craft.json';
 import researchBase from '../data/base/research.json';
+import itemsBase from '../data/base/items.json';
 import remasterMod from '../data/mods/ufo-remaster-pack.json';
-import type { AlienDef, CraftDef, ResearchDef, WeaponDef } from './types';
+import type { AlienDef, CraftDef, ItemDef, ResearchDef, WeaponDef } from './types';
 
 export interface ModPack {
   id: string;
@@ -14,6 +15,7 @@ export interface ModPack {
   aliens?: AlienDef[];
   craft?: CraftDef[];
   research?: ResearchDef[];
+  items?: ItemDef[];
 }
 
 /** Слияние базовых данных с модами: мод с тем же id переопределяет запись. */
@@ -42,6 +44,13 @@ export const RESEARCH: ResearchDef[] = mergeById(
   researchBase as ResearchDef[],
   mods.flatMap((m) => m.research ?? [])
 );
+export const ITEMS: ItemDef[] = mergeById(
+  itemsBase as ItemDef[],
+  mods.flatMap((m) => m.items ?? [])
+);
+
+/** Броня, которую можно надеть (без «пустой» брони). */
+export const ARMORS: ItemDef[] = ITEMS.filter((item) => item.kind === 'armor');
 
 export const MODS = mods;
 
@@ -62,4 +71,14 @@ export function getCraft(id: string): CraftDef {
 }
 export function getResearch(id: string): ResearchDef | undefined {
   return RESEARCH.find((item) => item.id === id);
+}
+
+export function getItem(id: string): ItemDef {
+  const item = ITEMS.find((entry) => entry.id === id);
+  if (!item) throw new Error(`Неизвестный предмет: ${id}`);
+  return item;
+}
+
+export function findItem(id: string): ItemDef | undefined {
+  return ITEMS.find((entry) => entry.id === id);
 }
